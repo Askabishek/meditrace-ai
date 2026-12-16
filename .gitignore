@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Build outputs
+dist/
+server/dist/
+client/dist/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+server/.env
+client/.env
+*service-account*.json
+firebase-adminsdk*.json
+
+# Local development runtime data & test artifacts
+.local-data/
+coverage/
+*.log
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

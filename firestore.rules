@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function ownsExistingResource() {
+      return isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    function ownsIncomingResource() {
+      return isSignedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    // User Profiles (keyed by uid)
+    match /userProfiles/{userId} {
+      allow read, create, update, delete: if isOwner(userId);
+    }
+
+    // Medical Documents
+    match /medicalDocuments/{documentId} {
+      allow read, delete: if ownsExistingResource();
+      allow create: if ownsIncomingResource();
+      allow update: if ownsExistingResource() && ownsIncomingResource();
+    }
+
+    // Extracted Texts
+    match /extractedTexts/{textId} {
+      allow read, delete: if ownsExistingResource();
+      allow create: if ownsIncomingResource();
+      allow update: if ownsExistingResource() && ownsIncomingResource();
+    }
+
+    // Personal Health Context
+    match /healthContexts/{entryId} {
+      allow read, delete: if ownsExistingResource();
+      allow create: if ownsIncomingResource();
+      allow update: if ownsExistingResource() && ownsIncomingResource();
+    }
+
+    // Conversations
+    match /conversations/{conversationId} {
+      allow read, delete: if ownsExistingResource();
+      allow create: if ownsIncomingResource();
+      allow update: if ownsExistingResource() && ownsIncomingResource();
+    }
+
+    // Messages
+    match /messages/{messageId} {
+      allow read, delete: if ownsExistingResource();
+      allow create: if ownsIncomingResource();
+      allow update: if ownsExistingResource() && ownsIncomingResource();
+    }
+
+    // Reminders
+    match /reminders/{reminderId} {
+      allow read, delete: if ownsExistingResource();
+      allow create: if ownsIncomingResource();
+      allow update: if ownsExistingResource() && ownsIncomingResource();
+    }
+
+    // Agent Activity Logs
+    match /agentActivities/{activityId} {
+      allow read, delete: if ownsExistingResource();
+      allow create: if ownsIncomingResource();
+      allow update: if ownsExistingResource() && ownsIncomingResource();
+    }
+
+    // Deny all other paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
