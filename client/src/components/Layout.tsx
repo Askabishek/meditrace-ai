@@ -86,9 +86,9 @@ export function Layout() {
           </span>
         </div>
         <p className="text-slate-300/80 leading-relaxed">
-          {capabilities?.geminiEnabled
-            ? `Gemini AI (${capabilities.geminiModel}) active.`
-            : 'Using local rule engine. Add GEMINI_API_KEY in .env for live AI.'}
+          {capabilities?.groqEnabled
+            ? `Groq AI (${capabilities.reasoningModel}) active.`
+            : 'Using local rule engine. Add GROQ_API_KEY in .env for live AI.'}
         </p>
       </div>
 

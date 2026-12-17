@@ -91,7 +91,7 @@ export function AuthPage() {
 
           <div className="space-y-3 pt-2">
             {[
-              'Multi-agent Gemini orchestrator (Document, Context, Research & Reminder)',
+              'Multi-agent Groq orchestrator (Document, Context, Research & Reminder)',
               'Private user-scoped storage and Firestore security rules',
               'Clear distinction between established clinical knowledge and uncertainty',
             ].map((item) => (
@@ -279,7 +279,7 @@ export function AuthPage() {
             <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900 flex items-start gap-2">
               <Sparkles className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold">Local Dev Mode active:</span> Email/Password registration and local persistence work immediately. Add Firebase &amp; Gemini keys in <code>.env</code> to enable Google Sign-In &amp; Cloud Firestore.
+                <span className="font-semibold">Local Dev Mode active:</span> Email/Password registration and local persistence work immediately. Add Firebase &amp; Groq keys in <code>.env</code> to enable Google Sign-In &amp; Cloud Firestore.
               </div>
             </div>
           )}

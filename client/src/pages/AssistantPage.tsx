@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   Cpu,
+  Mic,
   MessageSquarePlus,
   Send,
   ShieldAlert,
@@ -42,10 +43,15 @@ export function AssistantPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [expandedTraceIds, setExpandedTraceIds] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingStreamRef = useRef<MediaStream | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
 
   const loadMessages = async (convId: string) => {
     const res = await apiRequest<{ conversation: Conversation; messages: ChatMessage[] }>(
@@ -83,6 +89,12 @@ export function AssistantPage() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, sending]);
+
+  useEffect(() => {
+    return () => {
+      recordingStreamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
 
   const handleNewConversation = async () => {
     setError(null);
@@ -144,6 +156,7 @@ export function AssistantPage() {
         citations: [],
         createdAt: new Date().toISOString(),
       };
+
       setMessages((prev) => [...prev, optimisticUser]);
 
       const res = await apiRequest<{
@@ -169,6 +182,72 @@ export function AssistantPage() {
       setError(err instanceof Error ? err.message : 'Failed to send message.');
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleToggleVoice = async () => {
+    if (recording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setRecording(false);
+      return;
+    }
+
+    setError(null);
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setError('Voice recording is not supported by this browser.');
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordingStreamRef.current = stream;
+      recordingChunksRef.current = [];
+      const preferredMimeType = [
+        'audio/webm;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+        'audio/ogg',
+      ].find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = preferredMimeType
+        ? new MediaRecorder(stream, { mimeType: preferredMimeType })
+        : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) recordingChunksRef.current.push(event.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        recordingStreamRef.current = null;
+        setTranscribing(true);
+        try {
+          const blob = new Blob(recordingChunksRef.current, {
+            type: recorder.mimeType || 'audio/webm',
+          });
+          if (blob.size === 0) {
+            throw new Error('The recorded voice message was empty.');
+          }
+          const extension = blob.type.includes('mp4')
+            ? 'm4a'
+            : blob.type.includes('ogg')
+              ? 'ogg'
+              : 'webm';
+          const formData = new FormData();
+          formData.append('file', blob, `voice.${extension}`);
+          const res = await apiRequest<{ text: string }>('/voice/transcriptions', {
+            method: 'POST',
+            body: formData,
+          });
+          await handleSend(res.text);
+        } catch (err) {
+          setError(err instanceof Error ? err.message : 'Unable to transcribe voice input.');
+        } finally {
+          setTranscribing(false);
+        }
+      };
+      recorder.start();
+      setRecording(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to access the microphone.');
     }
   };
 
@@ -394,6 +473,20 @@ export function AssistantPage() {
           }}
           className="p-4 border-t border-slate-200 bg-white flex items-end gap-3"
         >
+          <button
+            type="button"
+            onClick={() => void handleToggleVoice()}
+            disabled={sending || transcribing}
+            aria-label={recording ? 'Stop voice recording' : 'Start voice recording'}
+            title={recording ? 'Stop recording' : 'Record voice message'}
+            className={`p-3 rounded-xl border transition-colors disabled:opacity-50 ${
+              recording
+                ? 'bg-rose-600 border-rose-600 text-white'
+                : 'bg-white border-slate-300 text-slate-600 hover:border-teal-500 hover:text-teal-700'
+            }`}
+          >
+            <Mic className={`w-5 h-5 ${recording ? 'animate-pulse' : ''}`} />
+          </button>
           <textarea
             rows={2}
             value={input}
@@ -409,11 +502,13 @@ export function AssistantPage() {
           />
           <button
             type="submit"
-            disabled={sending || !input.trim()}
+            disabled={sending || transcribing || !input.trim()}
             className="px-4 py-3 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white font-semibold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
             <Send className="w-4 h-4" />
-            <span className="hidden sm:inline">Send</span>
+            <span className="hidden sm:inline">
+              {transcribing ? 'Transcribing...' : 'Send'}
+            </span>
           </button>
         </form>
       </div>

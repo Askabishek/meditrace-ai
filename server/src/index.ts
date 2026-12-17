@@ -7,6 +7,6 @@ const caps = getCapabilities();
 app.listen(config.port, () => {
   console.log(`[MediTrace AI API] Listening on http://localhost:${config.port}`);
   console.log(
-    `[MediTrace AI API] Firebase Auth/Firestore: ${caps.firebaseAuthEnabled ? 'ENABLED' : 'LOCAL DEV MODE'} | Gemini AI: ${caps.geminiEnabled ? `ENABLED (${caps.geminiModel})` : 'LOCAL DEV MODE'}`
+    `[MediTrace AI API] Firebase Auth/Firestore: ${caps.firebaseAuthEnabled ? 'ENABLED' : 'LOCAL DEV MODE'} | Groq AI: ${caps.groqEnabled ? `ENABLED (${caps.reasoningModel})` : 'LOCAL DEV MODE'}`
   );
 });

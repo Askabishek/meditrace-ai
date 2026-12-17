@@ -1,13 +1,40 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
+import multer from 'multer';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
 import { getDatabaseRepository } from '../services/database.js';
 import { orchestrateUserMessage } from '../services/agents/orchestrator.js';
+import {
+  isGroqConfigured,
+  transcribeVoice,
+} from '../services/agents/groqClient.js';
 import type { ChatMessage, Conversation } from '../types/domain.js';
 
 export const chatRouter = Router();
 chatRouter.use(requireAuth);
+
+const voiceUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = new Set([
+      'audio/webm',
+      'audio/ogg',
+      'audio/mpeg',
+      'audio/mp4',
+      'audio/wav',
+      'audio/x-wav',
+    ]);
+    if (!allowed.has(file.mimetype)) {
+      const err = new Error('Unsupported voice format.') as Error & { status?: number };
+      err.status = 400;
+      cb(err);
+      return;
+    }
+    cb(null, true);
+  },
+});
 
 const createConvSchema = z.object({
   title: z.string().min(1).max(120).optional(),
@@ -15,6 +42,33 @@ const createConvSchema = z.object({
 
 const sendMessageSchema = z.object({
   content: z.string().min(1, 'Message cannot be empty').max(4000),
+});
+
+chatRouter.post('/voice/transcriptions', voiceUpload.single('file'), async (req, res) => {
+  if (!req.file) {
+    res.status(400).json({ error: 'Please record a voice message.' });
+    return;
+  }
+  if (!isGroqConfigured()) {
+    res.status(503).json({ error: 'Voice transcription is not configured on the server.' });
+    return;
+  }
+
+  try {
+    const text = await transcribeVoice({
+      buffer: req.file.buffer,
+      mimeType: req.file.mimetype,
+      fileName: req.file.originalname || 'voice.webm',
+    });
+    if (!text) {
+      res.status(422).json({ error: 'No speech could be transcribed.' });
+      return;
+    }
+    res.json({ text });
+  } catch (err) {
+    console.error('[Chat] Groq voice transcription failed:', err);
+    res.status(502).json({ error: 'Voice transcription is temporarily unavailable.' });
+  }
 });
 
 chatRouter.get('/conversations', async (req, res) => {

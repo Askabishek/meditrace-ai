@@ -1,9 +1,9 @@
 import { createRequire } from 'node:module';
 import type { DocumentCategory } from '../types/domain.js';
 import {
-  analyzeDocumentWithGemini,
-  isGeminiConfigured,
-} from './agents/geminiClient.js';
+  analyzeDocumentWithGroq,
+  isGroqConfigured,
+} from './agents/groqClient.js';
 
 const require = createRequire(import.meta.url);
 // Load pdf-parse internal module directly to avoid index.js test-file side effects in ESM
@@ -108,7 +108,7 @@ export interface DocumentProcessingResult {
   summary: string;
   keyFindings: string[];
   suggestedCategory: DocumentCategory;
-  extractionMethod: 'pdf-parse' | 'gemini-multimodal' | 'hybrid';
+  extractionMethod: 'pdf-parse' | 'groq-vision' | 'hybrid';
   pageCount: number;
 }
 
@@ -127,13 +127,13 @@ export async function processMedicalDocument(params: {
       pdfText = (parsed.text || '').trim();
       pageCount = parsed.numpages || 1;
     } catch (err) {
-      console.warn('[DocumentProcessor] pdf-parse failed, falling back if Gemini enabled:', err);
+      console.warn('[DocumentProcessor] pdf-parse failed, falling back if Groq enabled:', err);
     }
   }
 
-  if (isGeminiConfigured()) {
+  if (isGroqConfigured()) {
     try {
-      const aiResult = await analyzeDocumentWithGemini({
+      const aiResult = await analyzeDocumentWithGroq({
         buffer: params.buffer,
         mimeType: params.mimeType,
         fileName: params.fileName,
@@ -142,7 +142,7 @@ export async function processMedicalDocument(params: {
       const extractionMethod =
         params.mimeType === 'application/pdf' && pdfText.length > 80
           ? 'hybrid'
-          : 'gemini-multimodal';
+          : 'groq-vision';
       return {
         rawText: aiResult.rawText || pdfText,
         summary: aiResult.summary,
@@ -152,11 +152,11 @@ export async function processMedicalDocument(params: {
         pageCount,
       };
     } catch (err) {
-      console.error('[DocumentProcessor] Gemini analysis failed, using local fallback:', err);
+      console.error('[DocumentProcessor] Groq analysis failed, using local fallback:', err);
     }
   }
 
-  // Local Dev Mode / non-Gemini extraction
+  // Local Dev Mode / non-Groq extraction
   if (params.mimeType === 'application/pdf') {
     const cleanText = pdfText.replace(/\s+\n/g, '\n').trim();
     const keyFindings = extractLocalFindings(cleanText);
@@ -168,10 +168,10 @@ export async function processMedicalDocument(params: {
     return {
       rawText:
         cleanText ||
-        '[Scanned PDF] No embedded text layer detected. Configure GEMINI_API_KEY for multimodal OCR.',
+        '[Scanned PDF] No embedded text layer detected. Configure GROQ_API_KEY for vision OCR.',
       summary: cleanText
         ? `Extracted ${cleanText.length} characters across ${pageCount} page(s). Preview: ${previewSnippet}`
-        : `Uploaded PDF (${pageCount} page(s)). Configure GEMINI_API_KEY for vision OCR and AI summarization.`,
+        : `Uploaded PDF (${pageCount} page(s)). Configure GROQ_API_KEY for vision OCR and AI summarization.`,
       keyFindings,
       suggestedCategory: inferred,
       extractionMethod: 'pdf-parse',
@@ -179,14 +179,14 @@ export async function processMedicalDocument(params: {
     };
   }
 
-  // Image without Gemini key
+  // Image without Groq key
   const inferred = params.requestedCategory || inferCategoryFromText(params.fileName, '');
   return {
-    rawText: `[Medical Image: ${params.fileName} (${params.mimeType})] Configure GEMINI_API_KEY on the server to enable automatic Gemini Vision OCR and report summarization.`,
-    summary: `Image "${params.fileName}" stored securely in private storage. Add GEMINI_API_KEY to enable automated vision transcription and clinical summary.`,
+    rawText: `[Medical Image: ${params.fileName} (${params.mimeType})] Configure GROQ_API_KEY on the server to enable automatic Groq Vision OCR and report summarization.`,
+    summary: `Image "${params.fileName}" stored securely in private storage. Add GROQ_API_KEY to enable automated vision transcription and clinical summary.`,
     keyFindings: [`Stored image file (${Math.round(params.buffer.length / 1024)} KB)`],
     suggestedCategory: inferred,
-    extractionMethod: 'gemini-multimodal',
+    extractionMethod: 'groq-vision',
     pageCount: 1,
   };
 }

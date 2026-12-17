@@ -2,7 +2,7 @@
   "name": "meditrace-ai",
   "version": "1.0.0",
   "private": true,
-  "description": "MediTrace AI — Personal Medical Intelligence Assistant with Multi-Agent Gemini Orchestration, Firebase Auth, Cloud Firestore & Private Storage",
+  "description": "MediTrace AI — Personal Medical Intelligence Assistant with Multi-Agent Groq Orchestration, Firebase Auth, Cloud Firestore & Private Storage",
   "scripts": {
     "dev": "concurrently -n API,WEB -c cyan,teal \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "build": "npm --prefix server run build && npm --prefix client run build",

@@ -13,10 +13,10 @@ import type {
 } from '../../types/domain.js';
 import type { DatabaseRepository } from '../database.js';
 import {
-  generateGeminiJson,
-  generateGeminiText,
-  isGeminiConfigured,
-} from './geminiClient.js';
+  generateGroqJson,
+  generateGroqText,
+  isGroqConfigured,
+} from './groqClient.js';
 
 interface OrchestratorPlan {
   intentSummary: string;
@@ -142,7 +142,7 @@ function classifyDeterministically(message: string): OrchestratorPlan {
   };
 }
 
-async function planWithGemini(message: string, history: ChatMessage[]): Promise<OrchestratorPlan> {
+async function planWithGroq(message: string, history: ChatMessage[]): Promise<OrchestratorPlan> {
   const recentHistory = history
     .slice(-6)
     .map((m) => `${m.role.toUpperCase()}: ${m.content.slice(0, 300)}`)
@@ -176,7 +176,7 @@ Return ONLY valid JSON:
   } // or null if no reminder creation/completion requested
 }`;
 
-  const raw = await generateGeminiJson<Partial<OrchestratorPlan>>({
+  const raw = await generateGroqJson<Partial<OrchestratorPlan>>({
     systemInstruction,
     prompt: `Recent chat history:\n${recentHistory || '(new conversation)'}\n\nLatest user message:\n${message}`,
     temperature: 0.1,
@@ -256,7 +256,7 @@ async function runDocumentAgent(params: {
   const topDocs = scored.slice(0, 3);
   const sources = topDocs.map((d) => `${d.doc.fileName} (${d.doc.category})`);
 
-  if (isGeminiConfigured()) {
+  if (isGroqConfigured()) {
     const contextText = topDocs
       .map(
         ({ doc, rawText }) =>
@@ -264,7 +264,7 @@ async function runDocumentAgent(params: {
       )
       .join('\n\n');
 
-    const details = await generateGeminiText({
+    const details = await generateGroqText({
       systemInstruction: `You are the Document Agent of MediTrace AI.
 Answer ONLY using facts explicitly present in the user's uploaded medical documents below.
 Always cite the exact document file name when referencing a finding or measurement.
@@ -345,8 +345,8 @@ async function runHealthContextAgent(params: {
     .map((e) => `- [${e.category.toUpperCase()}] ${e.title}: ${e.value}${e.notes ? ` (${e.notes})` : ''}`)
     .join('\n');
 
-  if (isGeminiConfigured()) {
-    const details = await generateGeminiText({
+  if (isGroqConfigured()) {
+    const details = await generateGroqText({
       systemInstruction: `You are the Health Context Agent of MediTrace AI.
 Summarize ONLY the user-authorized personal health context below that is relevant to the user's question.
 Respect user privacy boundaries: never reference unauthorized entries.`,
@@ -380,8 +380,8 @@ async function runResearchAgent(params: {
   query: string;
   topic: string;
 }): Promise<AgentContribution> {
-  if (isGeminiConfigured()) {
-    const details = await generateGeminiText({
+  if (isGroqConfigured()) {
+    const details = await generateGroqText({
       systemInstruction: `You are the Research Agent of MediTrace AI.
 Provide clear, evidence-based health education in plain language.
 CRITICAL RULES:
@@ -420,7 +420,7 @@ CRITICAL RULES:
     agent: 'research',
     label: AGENT_LABELS.research,
     summary: 'Separated established clinical context from individual uncertainty (Local Dev Mode).',
-    details: `**Established Information:** ${topicNote}\n**Uncertainty & Individual Variation:** Optimal targets, medication interactions, and next steps vary significantly by age, baseline health, and clinician guidelines. Always review decisions with your healthcare provider. *(Connect GEMINI_API_KEY for full AI-synthesized clinical research explanations.)*`,
+    details: `**Established Information:** ${topicNote}\n**Uncertainty & Individual Variation:** Optimal targets, medication interactions, and next steps vary significantly by age, baseline health, and clinician guidelines. Always review decisions with your healthcare provider. *(Connect GROQ_API_KEY for full AI-synthesized clinical research explanations.)*`,
     confidence: 'informational',
     sources: ['Clinical Education Reference (Local Mode)'],
   };
@@ -548,11 +548,11 @@ export async function orchestrateUserMessage(params: {
   const startedAt = Date.now();
 
   let plan: OrchestratorPlan;
-  if (isGeminiConfigured()) {
+  if (isGroqConfigured()) {
     try {
-      plan = await planWithGemini(params.message, params.history);
+      plan = await planWithGroq(params.message, params.history);
     } catch (err) {
-      console.warn('[Orchestrator] Gemini planning failed, falling back:', err);
+      console.warn('[Orchestrator] Groq planning failed, falling back:', err);
       plan = classifyDeterministically(params.message);
     }
   } else {
@@ -644,13 +644,13 @@ export async function orchestrateUserMessage(params: {
   );
 
   let reply = '';
-  if (isGeminiConfigured()) {
+  if (isGroqConfigured()) {
     try {
       const agentOutputs = orderedBreakdown
         .map((b) => `### ${b.label}\nSummary: ${b.summary}\nDetails:\n${b.details}`)
         .join('\n\n');
 
-      reply = await generateGeminiText({
+      reply = await generateGroqText({
         systemInstruction: `You are MediTrace AI, a personal medical intelligence assistant.
 Synthesize the specialized agent outputs below into ONE clear, cohesive, empathetic response.
 Rules:
@@ -662,7 +662,7 @@ Rules:
         temperature: 0.3,
       });
     } catch (err) {
-      console.warn('[Orchestrator] Gemini synthesis failed, using structured merge:', err);
+      console.warn('[Orchestrator] Groq synthesis failed, using structured merge:', err);
     }
   }
 

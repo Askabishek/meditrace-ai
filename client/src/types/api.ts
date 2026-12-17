@@ -53,7 +53,7 @@ export interface ExtractedText {
   documentId: string;
   userId: string;
   rawText: string;
-  extractionMethod: 'pdf-parse' | 'gemini-multimodal' | 'hybrid';
+  extractionMethod: 'pdf-parse' | 'groq-vision' | 'hybrid';
   pageCount: number;
   extractedAt: string;
 }
@@ -135,9 +135,11 @@ export interface AppCapabilities {
   firebaseAuthEnabled: boolean;
   firestoreEnabled: boolean;
   firebaseStorageEnabled: boolean;
-  geminiEnabled: boolean;
+  groqEnabled: boolean;
   localDevMode: boolean;
-  geminiModel: string;
+  reasoningModel: string;
+  visionModel: string;
+  transcriptionModel: string;
   missingServices: string[];
 }
 

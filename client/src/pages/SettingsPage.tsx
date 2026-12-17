@@ -51,11 +51,11 @@ export function SettingsPage() {
         : 'Using private local disk storage (.local-data/uploads). Set FIREBASE_STORAGE_BUCKET in .env for Firebase Storage.',
     },
     {
-      name: 'Google AI Studio — Gemini API',
-      ok: Boolean(capabilities?.geminiEnabled),
-      detail: capabilities?.geminiEnabled
-        ? `Connected server-side (${capabilities.geminiModel}).`
-        : 'Add GEMINI_API_KEY in .env (server-side) to enable Gemini multimodal OCR and AI agent reasoning.',
+      name: 'Groq AI — Reasoning, Vision & Voice',
+      ok: Boolean(capabilities?.groqEnabled),
+      detail: capabilities?.groqEnabled
+        ? `Connected server-side (${capabilities.reasoningModel} / ${capabilities.visionModel} / ${capabilities.transcriptionModel}).`
+        : 'Add GROQ_API_KEY in .env (server-side) to enable Groq agent reasoning, document vision, and Whisper voice transcription.',
     },
   ];
 

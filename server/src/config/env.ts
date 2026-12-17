@@ -15,8 +15,10 @@ export interface ServerConfig {
   port: number;
   nodeEnv: string;
   clientOrigin: string;
-  geminiApiKey: string;
-  geminiModel: string;
+  groqApiKey: string;
+  groqReasoningModel: string;
+  groqVisionModel: string;
+  groqTranscriptionModel: string;
   firebaseProjectId: string;
   firebaseStorageBucket: string;
   googleApplicationCredentials: string;
@@ -65,8 +67,16 @@ export function loadConfig(): ServerConfig {
     port: Number(process.env.PORT || 4000),
     nodeEnv,
     clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
-    geminiApiKey: (process.env.GEMINI_API_KEY || '').trim(),
-    geminiModel: (process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim(),
+    groqApiKey: (process.env.GROQ_API_KEY || '').trim(),
+    groqReasoningModel: (
+      process.env.GROQ_REASONING_MODEL || 'openai/gpt-oss-120b'
+    ).trim(),
+    groqVisionModel: (
+      process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b'
+    ).trim(),
+    groqTranscriptionModel: (
+      process.env.GROQ_TRANSCRIPTION_MODEL || 'whisper-large-v3-turbo'
+    ).trim(),
     firebaseProjectId: (process.env.FIREBASE_PROJECT_ID || '').trim(),
     firebaseStorageBucket: (process.env.FIREBASE_STORAGE_BUCKET || '').trim(),
     googleApplicationCredentials: (process.env.GOOGLE_APPLICATION_CREDENTIALS || '').trim(),
@@ -92,7 +102,7 @@ export function hasFirebaseAdminCredentials(cfg: ServerConfig = config): boolean
 export function getCapabilities(cfg: ServerConfig = config): AppCapabilities {
   const firebaseConfigured = hasFirebaseAdminCredentials(cfg);
   const storageConfigured = firebaseConfigured && Boolean(cfg.firebaseStorageBucket || cfg.firebaseProjectId);
-  const geminiConfigured = Boolean(cfg.geminiApiKey);
+  const groqConfigured = Boolean(cfg.groqApiKey);
 
   const missingServices: string[] = [];
   if (!firebaseConfigured) {
@@ -100,17 +110,19 @@ export function getCapabilities(cfg: ServerConfig = config): AppCapabilities {
       'Firebase Admin credentials (FIREBASE_PROJECT_ID + GOOGLE_APPLICATION_CREDENTIALS or FIREBASE_SERVICE_ACCOUNT_JSON)'
     );
   }
-  if (!geminiConfigured) {
-    missingServices.push('Google AI Studio Gemini key (GEMINI_API_KEY)');
+  if (!groqConfigured) {
+    missingServices.push('Groq API key (GROQ_API_KEY)');
   }
 
   return {
     firebaseAuthEnabled: firebaseConfigured,
     firestoreEnabled: firebaseConfigured,
     firebaseStorageEnabled: storageConfigured,
-    geminiEnabled: geminiConfigured,
-    localDevMode: !firebaseConfigured || !geminiConfigured,
-    geminiModel: cfg.geminiModel,
+    groqEnabled: groqConfigured,
+    localDevMode: !firebaseConfigured || !groqConfigured,
+    reasoningModel: cfg.groqReasoningModel,
+    visionModel: cfg.groqVisionModel,
+    transcriptionModel: cfg.groqTranscriptionModel,
     missingServices,
   };
 }
