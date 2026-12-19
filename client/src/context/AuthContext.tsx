@@ -2,8 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signInWithPopup,
   signOut,
   updateProfile,
 } from 'firebase/auth';
@@ -15,7 +15,6 @@ import {
 } from '../lib/api';
 import {
   getFirebaseClientAuth,
-  googleProvider,
   isFirebaseClientConfigured,
 } from '../lib/firebase';
 import type { AppCapabilities, UserProfile } from '../types/api';
@@ -27,7 +26,7 @@ interface AuthContextValue {
   firebaseClientReady: boolean;
   loginWithEmail: (email: string, password: string) => Promise<void>;
   registerWithEmail: (email: string, password: string, displayName: string) => Promise<void>;
-  loginWithGoogle: () => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (
     patch: Partial<Pick<UserProfile, 'displayName' | 'dateOfBirth' | 'bloodType' | 'emergencyContact'>>
@@ -170,22 +169,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setCapabilities(res.capabilities);
   };
 
-  const loginWithGoogle = async () => {
+  const resetPassword = async (email: string) => {
     const fbAuth = getFirebaseClientAuth();
     if (!fbAuth) {
       throw new Error(
-        'Google Sign-In requires Firebase Web SDK keys (VITE_FIREBASE_API_KEY, VITE_FIREBASE_AUTH_DOMAIN, VITE_FIREBASE_PROJECT_ID) in .env. Use Email/Password registration in Local Dev Mode or configure Firebase.'
+        'Password reset requires Firebase configuration. Configure the Firebase Web SDK keys in .env.'
       );
     }
-    const cred = await signInWithPopup(fbAuth, googleProvider);
-    const token = await cred.user.getIdToken();
-    setApiTokenResolver(async () => token);
-    const res = await apiRequest<{ profile: UserProfile; capabilities: AppCapabilities }>(
-      '/auth/session',
-      { method: 'POST' }
-    );
-    setUser(res.profile);
-    setCapabilities(res.capabilities);
+    await sendPasswordResetEmail(fbAuth, email);
   };
 
   const logout = async () => {
@@ -216,7 +207,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         firebaseClientReady,
         loginWithEmail,
         registerWithEmail,
-        loginWithGoogle,
+        resetPassword,
         logout,
         updateUserProfile,
         refreshCapabilities,

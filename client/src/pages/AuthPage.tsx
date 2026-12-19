@@ -19,7 +19,7 @@ export function AuthPage() {
     firebaseClientReady,
     loginWithEmail,
     registerWithEmail,
-    loginWithGoogle,
+    resetPassword,
   } = useAuth();
 
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -28,6 +28,7 @@ export function AuthPage() {
   const [displayName, setDisplayName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   if (user) {
     return <Navigate to="/dashboard" replace />;
@@ -36,6 +37,7 @@ export function AuthPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSuccess(null);
     setSubmitting(true);
     try {
       if (mode === 'register') {
@@ -50,13 +52,42 @@ export function AuthPage() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleForgotPassword = async () => {
+    setError(null);
+    setSuccess(null);
+    const normalizedEmail = email.trim();
+    if (!normalizedEmail) {
+      setError('Enter your email address to reset your password.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Enter a valid email address.');
+      return;
+    }
+
     setError(null);
     setSubmitting(true);
     try {
-      await loginWithGoogle();
+      await resetPassword(normalizedEmail);
+      setSuccess('Password reset email sent. Check your inbox for instructions.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google Sign-In failed.');
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code: string }).code)
+          : '';
+      if (code === 'auth/user-not-found') {
+        setError('No account was found with that email address.');
+      } else if (code === 'auth/invalid-email') {
+        setError('Enter a valid email address.');
+      } else if (code === 'auth/too-many-requests') {
+        setError('Too many reset requests. Please try again later.');
+      } else {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to send the password reset email.'
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -139,6 +170,7 @@ export function AuthPage() {
               onClick={() => {
                 setMode('login');
                 setError(null);
+                setSuccess(null);
               }}
               className={`py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                 mode === 'login'
@@ -153,6 +185,7 @@ export function AuthPage() {
               onClick={() => {
                 setMode('register');
                 setError(null);
+                setSuccess(null);
               }}
               className={`py-2 rounded-lg text-sm font-semibold transition-all cursor-pointer ${
                 mode === 'register'
@@ -168,6 +201,13 @@ export function AuthPage() {
             <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
+            </div>
+          )}
+
+          {success && (
+            <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-teal-900 text-sm">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{success}</span>
             </div>
           )}
 
@@ -224,6 +264,16 @@ export function AuthPage() {
                   className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600"
                 />
               </div>
+              {mode === 'login' && (
+                <button
+                  type="button"
+                  onClick={() => void handleForgotPassword()}
+                  disabled={submitting}
+                  className="mt-2 text-xs font-semibold text-teal-700 hover:text-teal-800 disabled:opacity-60 cursor-pointer"
+                >
+                  Forgot Password?
+                </button>
+              )}
             </div>
 
             <button
@@ -239,47 +289,11 @@ export function AuthPage() {
             </button>
           </form>
 
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-slate-200" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-2.5 text-slate-400 font-medium">or</span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={handleGoogleSignIn}
-            className="w-full py-2.5 px-4 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
-          >
-            <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#4285F4"
-                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-              />
-            </svg>
-            <span>Continue with Google</span>
-          </button>
-
           {!firebaseClientReady && capabilities?.localDevMode && (
             <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900 flex items-start gap-2">
               <Sparkles className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-semibold">Local Dev Mode active:</span> Email/Password registration and local persistence work immediately. Add Firebase &amp; Groq keys in <code>.env</code> to enable Google Sign-In &amp; Cloud Firestore.
+                <span className="font-semibold">Local Dev Mode active:</span> Email/Password registration and local persistence work immediately. Add Firebase &amp; Groq keys in <code>.env</code> to enable Cloud Firestore.
               </div>
             </div>
           )}
