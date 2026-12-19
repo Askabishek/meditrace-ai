@@ -1,3 +1,4 @@
+
 import cors from 'cors';
 import express from 'express';
 import fs from 'node:fs';
@@ -17,15 +18,45 @@ export function createApp() {
 
   app.use(
     helmet({
-      crossOriginResourcePolicy: { policy: 'same-origin' },
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
+  crossOriginResourcePolicy: { policy: 'same-origin' },
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          imgSrc: ["'self'", 'data:', 'blob:'],
-          frameSrc: ["'self'", 'blob:'],
+          imgSrc: [
+            "'self'",
+            'data:',
+            'blob:',
+            'https://*.googleusercontent.com',
+          ],
+          frameSrc: [
+            "'self'",
+            'blob:',
+            'https://accounts.google.com',
+            'https://*.firebaseapp.com',
+          ],
           objectSrc: ["'none'"],
-          scriptSrc: ["'self'"],
-          styleSrc: ["'self'", "'unsafe-inline'"],
+          scriptSrc: [
+            "'self'",
+            'https://apis.google.com',
+            'https://www.gstatic.com',
+          ],
+          styleSrc: [
+            "'self'",
+            "'unsafe-inline'",
+            'https://fonts.googleapis.com',
+          ],
+          fontSrc: [
+            "'self'",
+            'data:',
+            'https://fonts.gstatic.com',
+          ],
+          connectSrc: [
+            "'self'",
+            'https://*.googleapis.com',
+            'https://*.firebaseio.com',
+            'https://*.firebaseapp.com',
+          ],
         },
       },
     })
