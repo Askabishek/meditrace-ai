@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+sqlmodel
+pyjwt
+groq
+python-dotenv
+streamlit
+requests
+pytest
+httpx
