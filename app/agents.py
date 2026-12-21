@@ -58,6 +58,6 @@ def run_agent(name: str, text: str) -> str:
             {"role": "user", "content": text},
         ],
         temperature=0.3,
-        max_tokens=1000,
+        max_tokens=3000,
     )
     return response.choices[0].message.content
