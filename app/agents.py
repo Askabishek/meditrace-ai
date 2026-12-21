@@ -3,8 +3,7 @@ from dotenv import load_dotenv
 from groq import Groq
 
 load_dotenv()
-MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
-
+MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 RULES = (
     " Use simple, clear language. You are not a doctor and cannot diagnose. "
     "Never give exact prescription doses. If anything sounds serious or urgent, "
